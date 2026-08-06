@@ -1,0 +1,181 @@
+% !TEX root = ../main.tex
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{style/cvstyle}[2026/08/07 Open Sans clean CV layout]
+
+% Use the same setting explicitly on every side of the page.
+\RequirePackage[
+  a4paper,
+  top=\CVPageMargin,
+  left=\CVPageMargin,
+  right=\CVPageMargin,
+  bottom=\CVPageMargin
+]{geometry}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage{etoolbox}
+
+% Load the selected font, with a portable fallback for minimal TeX installs.
+\newif\ifCVOpenSans
+\ifdefstring{\CVFontFamily}{opensans}{%
+  \IfFileExists{opensans.sty}{%
+    \CVOpenSanstrue
+    \RequirePackage[default,scale=\CVFontScale]{opensans}%
+  }{%
+    \CVOpenSansfalse
+    \RequirePackage{lmodern}%
+    \renewcommand{\familydefault}{\sfdefault}%
+  }%
+}{%
+  \CVOpenSansfalse
+  \RequirePackage{lmodern}%
+  \renewcommand{\familydefault}{\sfdefault}%
+}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\usetikzlibrary{calc}
+\RequirePackage{enumitem}
+\RequirePackage{tabularx}
+\RequirePackage{array}
+\RequirePackage{hyperref}
+% needspace improves page breaks but is optional, so a minimal BasicTeX
+% installation can still compile this CV without downloading more packages.
+\IfFileExists{needspace.sty}{\RequirePackage{needspace}}{\newcommand{\Needspace}[1]{}}
+\RequirePackage{iftex}
+\RequirePackage{ragged2e}
+
+\ifPDFTeX
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+\fi
+
+\definecolor{CVHeaderTheme}{HTML}{\CVHeaderColorHex}
+\definecolor{CVLineTheme}{HTML}{\CVLineColorHex}
+\definecolor{CVBarTheme}{HTML}{\CVBarColorHex}
+\definecolor{CVText}{HTML}{\CVTextColorHex}
+
+\hypersetup{
+  colorlinks=true,
+  urlcolor=CVText,
+  linkcolor=CVText,
+  pdfauthor={\CVName},
+  pdftitle={\CVName\space - Curriculum Vitae},
+  pdfsubject={Monitoring, Evaluation, Accountability, Research and Learning},
+  pdfkeywords={MEAL, MERL, Monitoring, Evaluation, Statistics, Data Analysis, Social Protection}
+}
+\urlstyle{same}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{\CVParagraphGap}
+\color{CVText}
+\AtBeginDocument{\CVBodyFont}
+\raggedbottom
+\emergencystretch=2em
+
+% Open Sans throughout when available: light for the name and semibold for
+% hierarchy.  The Latin Modern Sans fallback uses regular/bold equivalents.
+\ifCVOpenSans
+  \newcommand{\CVTitleFont}{\fontseries{l}\selectfont}
+  \newcommand{\CVMedium}{\fontseries{sb}\selectfont}
+\else
+  \newcommand{\CVTitleFont}{\fontseries{m}\selectfont}
+  \newcommand{\CVMedium}{\fontseries{b}\selectfont}
+\fi
+\newcommand{\CVRegular}{\fontseries{m}\selectfont}
+\newcommand{\CVBodyFont}{\CVRegular\fontsize{\CVBodyFontSize}{\CVBodyLineHeight}\selectfont}
+\newcommand{\CVSectionTitleFont}{\CVMedium\fontsize{\CVSectionTitleFontSize}{\CVSectionTitleLineHeight}\selectfont}
+\newcommand{\CVListFont}{\CVRegular\fontsize{\CVListFontSize}{\CVListLineHeight}\selectfont}
+
+% Translate the readable section-alignment values from cv-settings.tex into
+% ragged2e declarations. Unknown values produce a useful compile-time error
+% and fall back to the default left alignment.
+\makeatletter
+\newcommand{\CVBodyAlignment@left}{\RaggedRight}
+\newcommand{\CVBodyAlignment@justify}{\justifying\setlength{\parindent}{0pt}}
+\newcommand{\CVBodyAlignment@center}{\Centering}
+\newcommand{\CVBodyAlignment@right}{\RaggedLeft}
+\newcommand{\CVApplyBodyAlignment}[1]{%
+  \ifcsname CVBodyAlignment@#1\endcsname
+    \csname CVBodyAlignment@#1\endcsname
+  \else
+    \PackageError{cvstyle}{Unknown section alignment `#1'}%
+      {Use left, justify, center, or right in cv-settings.tex.}%
+    \RaggedRight
+  \fi
+}
+\makeatother
+
+\newlength{\CVContentIndent}
+\setlength{\CVContentIndent}{\dimexpr\CVSectionTitleWidth+\CVColumnGap\relax}
+\newlength{\CVBodyWidth}
+\setlength{\CVBodyWidth}{\dimexpr\textwidth-\CVContentIndent\relax}
+
+\setlist[itemize]{
+  leftmargin=\CVListLeftMargin,
+  label=\CVBulletSymbol,
+  labelsep=\CVBulletTextGap,
+  itemsep=\CVListItemGap,
+  topsep=\CVListTopGap,
+  parsep=0pt,
+  partopsep=0pt,
+  before=\CVListFont
+}
+
+\newcommand{\FirstPageBanner}{%
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[CVHeaderTheme]
+    ([xshift=\CVPageMargin]current page.north west)
+    rectangle
+    ([xshift=-\CVPageMargin,yshift=-\CVBannerHeight]current page.north east);
+  \draw[CVLineTheme,line width=0.65pt]
+    ([xshift=\CVPageMargin,yshift=-\CVBannerHeight]current page.north west)
+    --
+    ([xshift=-\CVPageMargin,yshift=-\CVBannerHeight]current page.north east);
+
+  \node[anchor=center,font=\fontsize{\CVHeaderFontSize}{\CVHeaderLineHeight}\selectfont]
+    at ([yshift=-0.5\CVBannerHeight]current page.north)
+    {\CVLocation\quad {\color{CVLineTheme}|}\quad \CVPhone\quad {\color{CVLineTheme}|}\quad \href{mailto:\CVEmail}{\CVEmail}};
+\end{tikzpicture}%
+}
+
+\newcommand{\CVSectionRule}{%
+  \par\addvspace{\CVSectionGap}% space before the next section
+  \noindent
+  \makebox[0pt][l]{\raisebox{-1.2pt}{\color{CVBarTheme}\rule{\CVSectionTitleWidth}{5.2pt}}}%
+  {\color{CVLineTheme}\rule{\textwidth}{0.66pt}}%
+  \par\vspace{\CVRuleContentGap}% gap between rule and section content
+}
+
+% Both columns start at the same top edge. The [t] minipages and matching
+% zero-height top anchors keep every section title level with its content.
+\newenvironment{CVSection}[2][\CVDefaultSectionAlignment]{%
+  \CVSectionRule
+  \noindent
+  \begin{minipage}[t]{\CVSectionTitleWidth}%
+    \vspace{0pt}% matching top anchor
+    \CVSectionTitleFont\MakeUppercase{#2}%
+  \end{minipage}%
+  \hspace{\CVColumnGap}%
+  \begin{minipage}[t]{\CVBodyWidth}%
+    \vspace{0pt}% matching top anchor
+    \CVBodyFont\CVApplyBodyAlignment{#1}\ignorespaces
+}{%
+  \end{minipage}%
+  \par
+}
+
+\newcommand{\CVEntrySpace}{\par\addvspace{\CVEntryGap}}
+
+\newcommand{\CVJob}[4]{%
+  \Needspace{6\baselineskip}%
+  {\CVMedium\MakeUppercase{#1}}\ #2\par
+  {\CVMedium #3}, #4\par
+}
+
+\newcommand{\CVDegree}[4]{%
+  \Needspace{5\baselineskip}%
+  {\CVMedium #1}, #2\par
+  {\CVMedium\MakeUppercase{#3}}, #4\par
+}
+
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcommand{\CVSkillPair}[2]{\CVListFont\CVBulletSymbol\ #1 & \CVListFont\CVBulletSymbol\ #2\\}

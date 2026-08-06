@@ -1,0 +1,19 @@
+\documentclass[10pt,a4paper]{article}
+
+\input{cv-settings}
+\usepackage{style/cvstyle}
+
+\begin{document}
+\pagestyle{empty}
+\FirstPageBanner
+
+% All font, spacing, margin, list, and color controls are in cv-settings.tex.
+\vspace*{\CVNameTopGap}
+\noindent\hspace*{\CVContentIndent}% align the name with the right column
+{\CVTitleFont\fontsize{\CVNameFontSize}{\CVNameLineHeight}\selectfont
+  \MakeUppercase{\CVName}\par}
+\vspace{\CVNameBottomGap}
+
+\input{cv-content}
+
+\end{document}
