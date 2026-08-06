@@ -115,26 +115,50 @@ def check() -> bool:
 
 
 def install() -> None:
-    """Install missing TeX Live packages using tlmgr."""
-    all_packages = REQUIRED_LATEX_PACKAGES | OPTIONAL_LATEX_PACKAGES
+    """Install missing packages using TeX Live or MiKTeX tooling."""
+    all_packages = dict(REQUIRED_LATEX_PACKAGES)
+    all_packages.update(OPTIONAL_LATEX_PACKAGES)
     missing = missing_latex_packages(all_packages)
     if not missing:
         print("All required LaTeX packages are already installed.")
         return
-    if shutil.which("tlmgr") is None:
-        packages = " ".join(sorted(set(missing.values())))
-        raise SetupError(
-            "Missing LaTeX packages and `tlmgr` is unavailable.\n"
-            f"Install these packages with your TeX distribution: {packages}"
-        )
+    required_missing = {
+        latex_file: package
+        for latex_file, package in missing.items()
+        if latex_file in REQUIRED_LATEX_PACKAGES
+    }
     packages = sorted(set(missing.values()))
-    print(f"Installing TeX Live packages: {' '.join(packages)}")
-    try:
-        run(["tlmgr", "install", *packages])
-    except subprocess.CalledProcessError as error:
+
+    if shutil.which("tlmgr"):
+        commands = [["tlmgr", "install", *packages]]
+        manager = "TeX Live"
+    elif shutil.which("mpm"):
+        commands = [["mpm", f"--install={package}"] for package in packages]
+        manager = "MiKTeX"
+    elif required_missing:
         raise SetupError(
-            "TeX Live could not install the packages automatically. "
-            "If TeX Live is system-managed, install the listed packages with your OS package manager."
+            "Required LaTeX packages are missing and no supported package manager "
+            "(`tlmgr` or `mpm`) is available.\n"
+            f"Install these packages with your TeX distribution: {' '.join(packages)}"
+        )
+    else:
+        print(
+            "Optional enhancements are unavailable and no supported package manager "
+            "was found; continuing with the built-in fallbacks."
+        )
+        return
+
+    print(f"Installing {manager} packages: {' '.join(packages)}")
+    try:
+        for command in commands:
+            run(command)
+    except subprocess.CalledProcessError as error:
+        if not missing_latex_packages(REQUIRED_LATEX_PACKAGES):
+            print("Optional enhancements could not be installed; continuing with fallbacks.")
+            return
+        raise SetupError(
+            f"{manager} could not install the required packages automatically. "
+            "Install the listed packages with your TeX distribution or OS package manager."
         ) from error
 
 

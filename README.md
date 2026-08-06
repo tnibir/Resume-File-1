@@ -60,8 +60,10 @@ Then run the portable setup script from this folder:
 python setup.py
 ```
 
-It checks and installs missing TeX Live packages when `tlmgr` is available,
-builds `main.pdf`, and creates `dist/Resume-File-1-Overleaf.zip`.
+It checks and installs missing packages using TeX Live (`tlmgr`) or MiKTeX
+(`mpm`) when available, builds `main.pdf`, and creates
+`dist/Resume-File-1-Overleaf.zip`. Optional font enhancements never prevent a
+build; the stylesheet has portable fallbacks.
 
 Individual commands are also available:
 
